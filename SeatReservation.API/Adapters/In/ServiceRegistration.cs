@@ -1,4 +1,7 @@
-﻿using Asp.Versioning;
+using Asp.Versioning;
+using FluentValidation;
+using SeatReservation.API.Adapters.In.Filters;
+using System.Threading.RateLimiting;
 
 namespace SeatReservation.API.Adapters.In;
 
@@ -8,6 +11,7 @@ public static class ServiceRegistration
     {
         services.AddControllers();
         services.AddProblemDetails();
+        services.AddExceptionHandler<GlobalExceptionHandler>();
 
         // API Versioning (v1 & v2)
         services.AddApiVersioning(opt =>
@@ -28,10 +32,25 @@ public static class ServiceRegistration
         services.AddOpenApi("v1");
         services.AddOpenApi("v2");
 
-        // Khi làm luồng Reservation thì bật thêm:
-        // services.AddScoped<IdempotencyFilter>();
-        // services.AddValidatorsFromAssemblyContaining<Program>();
-        // services.AddRateLimiter(...);
+        services.AddScoped<IdempotencyFilter>();
+        services.AddValidatorsFromAssemblyContaining<Program>();
+        services.AddRateLimiter(opt =>
+        {
+            opt.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            opt.AddPolicy("hold-seats", context =>
+            {
+                var partitionKey = context.Request.Headers["X-Guest-Id"].FirstOrDefault()
+                    ?? context.Connection.RemoteIpAddress?.ToString()
+                    ?? "anonymous";
+
+                return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 10,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                });
+            });
+        });
 
         return services;
     }

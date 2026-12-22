@@ -4,7 +4,6 @@ using SeatReservation.API.Core;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Bắt lỗi sai DI Lifetime (Captive Dependency) ngay lúc khởi động
 builder.Host.UseDefaultServiceProvider(opt =>
 {
     opt.ValidateScopes = true;
@@ -12,27 +11,29 @@ builder.Host.UseDefaultServiceProvider(opt =>
 });
 
 builder.AddServiceDefaults();
+builder.AddRedisClient("cache");
 
-// Thứ tự quan trọng: AddCore() trước -> AddOutboundAdapters() sau để Scrutor Decorate hoạt động
 builder.Services
     .AddCore()
-    .AddOutboundAdapters(builder.Configuration)
+    .AddOutboundAdapters()
     .AddInboundAdapters();
 
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
+app.UseExceptionHandler();
+app.UseRateLimiter();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(opt =>
+    {
+        opt.SwaggerEndpoint("/openapi/v2.json", "SeatReservation API v2");
+        opt.SwaggerEndpoint("/openapi/v1.json", "SeatReservation API v1 (Deprecated)");
+        opt.RoutePrefix = "swagger";
+    });
 }
 
-app.UseHttpsRedirection();
-
-app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();

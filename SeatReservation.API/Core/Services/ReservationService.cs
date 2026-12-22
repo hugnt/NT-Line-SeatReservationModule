@@ -1,4 +1,4 @@
-﻿using SeatReservation.API.Core.Common;
+using SeatReservation.API.Core.Common;
 using SeatReservation.API.Core.Models;
 using SeatReservation.API.Core.Models.Entity;
 using SeatReservation.API.Core.Models.Enums;
@@ -97,13 +97,13 @@ public sealed class ReservationService(
 
         var gatewayResult = paymentGatewayFactory.GetGateway(paymentProvider);
         if (!gatewayResult.IsSuccess)
-            return Result.Failure<Invoice>(gatewayResult.Errors!);
+            return Result.Failure<Invoice>(gatewayResult.Errors);
 
-        var chargeResult = await gatewayResult.Value.ChargeAsync(hold.Id, hold.TotalAmount, ct);
+        var chargeResult = await gatewayResult.Value!.ChargeAsync(hold.Id, hold.TotalAmount, ct);
         if (!chargeResult.IsSuccess)
-            return Result.Failure<Invoice>(chargeResult.Errors!);
+            return Result.Failure<Invoice>(chargeResult.Errors);
 
-        var receipt = chargeResult.Value;
+        var receipt = chargeResult.Value!;
         var seatIds = hold.Seats.Select(s => s.Id).ToList();
         await seatRepository.ConfirmSeatsAsync(guestId, seatIds, ct);
 
@@ -115,7 +115,6 @@ public sealed class ReservationService(
             GuestId = guestId,
             Seats = hold.Seats,
             TotalAmount = hold.TotalAmount,
-            Currency = "VND",
             PaymentProvider = receipt.Provider,
             ContactInfo = contactInfo,
             TicketCode = $"TIX-{hold.Id.ToString("N")[..8].ToUpperInvariant()}",

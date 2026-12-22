@@ -1,12 +1,11 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.Net;
-
 namespace SeatReservation.API.Core.Common;
 
 public class Result
 {
-    public bool IsSuccess { get; set; }
-    public List<Error> Errors { get; set; } = [];
+    public bool IsSuccess { get; }
+    public List<Error> Errors { get; }
+    public Error? Error => Errors.FirstOrDefault();
+
     public Result(bool isSuccess, List<Error> errors)
     {
         IsSuccess = isSuccess;

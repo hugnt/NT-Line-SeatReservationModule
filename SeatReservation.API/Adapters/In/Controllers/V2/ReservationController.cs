@@ -1,4 +1,4 @@
-﻿using Asp.Versioning;
+using Asp.Versioning;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -28,14 +28,14 @@ public sealed class ReservationController(
     {
         await validator.ValidateAndThrowAsync(request, ct);
         var result = await reservationService.HoldSeatsAsync(guestId, request.SeatIds, ct);
-        if (result.IsFailure) return ToProblem(result.Error!);
+        if (!result.IsSuccess) return ToProblem(result.Error!);
 
-        var hold = result.Value;
+        var hold = result.Value!;
         return CreatedAtAction(nameof(GetById), new { version = "2", id = hold.Id }, new ReservationResponse
         {
             ReservationId = hold.Id,
             Seats = hold.Seats,
-            Total = new MoneyDto { Amount = hold.TotalAmount },
+            TotalAmount = hold.TotalAmount,
             Status = "Locked",
             ExpiresAt = hold.ExpiresAt,
             Links = ReservationLinkBuilder.ForHold(hold.Id, "v2")
@@ -46,16 +46,16 @@ public sealed class ReservationController(
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
     {
         var result = await reservationService.GetDetailAsync(id, ct);
-        if (result.IsFailure) return ToProblem(result.Error!);
+        if (!result.IsSuccess) return ToProblem(result.Error!);
 
-        var detail = result.Value;
+        var detail = result.Value!;
         if (detail.Invoice is { } inv)
         {
             return Ok(new ReservationResponse
             {
                 ReservationId = inv.ReservationId,
                 Seats = inv.Seats,
-                Total = new MoneyDto { Amount = inv.TotalAmount, Currency = inv.Currency },
+                TotalAmount = inv.TotalAmount,
                 Status = "Confirmed",
                 InvoiceId = inv.Id,
                 InvoiceNumber = inv.InvoiceNumber,
@@ -69,7 +69,7 @@ public sealed class ReservationController(
         {
             ReservationId = hold.Id,
             Seats = hold.Seats,
-            Total = new MoneyDto { Amount = hold.TotalAmount },
+            TotalAmount = hold.TotalAmount,
             Status = "Locked",
             ExpiresAt = hold.ExpiresAt,
             Links = ReservationLinkBuilder.ForHold(id, "v2")
@@ -86,14 +86,14 @@ public sealed class ReservationController(
     {
         var result = await reservationService.ConfirmAsync(
             guestId, id, request?.PaymentProvider ?? PaymentProvider.Momo, request?.ContactInfo, ct);
-        if (result.IsFailure) return ToProblem(result.Error!);
+        if (!result.IsSuccess) return ToProblem(result.Error!);
 
-        var inv = result.Value;
+        var inv = result.Value!;
         return Ok(new ReservationResponse
         {
             ReservationId = inv.ReservationId,
             Seats = inv.Seats,
-            Total = new MoneyDto { Amount = inv.TotalAmount, Currency = inv.Currency },
+            TotalAmount = inv.TotalAmount,
             Status = "Confirmed",
             InvoiceId = inv.Id,
             InvoiceNumber = inv.InvoiceNumber,
@@ -106,23 +106,23 @@ public sealed class ReservationController(
     public async Task<IActionResult> Release(Guid id, [FromHeader(Name = "X-Guest-Id")] string guestId, CancellationToken ct)
     {
         var result = await reservationService.ReleaseAsync(guestId, id, ct);
-        return result.IsFailure ? ToProblem(result.Error!) : NoContent();
+        return !result.IsSuccess ? ToProblem(result.Error!) : NoContent();
     }
 
     [HttpGet("{id:guid}/ticket")]
     public async Task<IActionResult> GetTicket(Guid id, CancellationToken ct)
     {
         var result = await reservationService.GetInvoiceByReservationIdAsync(id, ct);
-        if (result.IsFailure) return ToProblem(result.Error!);
+        if (!result.IsSuccess) return ToProblem(result.Error!);
 
-        var inv = result.Value;
+        var inv = result.Value!;
         return Ok(new TicketResponse
         {
-            TicketCode = inv.TicketCode,
+            TicketCode = inv.TicketCode ?? string.Empty,
             InvoiceNumber = inv.InvoiceNumber,
             ReservationId = inv.ReservationId,
             Seats = inv.Seats,
-            Total = new MoneyDto { Amount = inv.TotalAmount, Currency = inv.Currency },
+            TotalAmount = inv.TotalAmount,
             PaymentProvider = inv.PaymentProvider,
             ContactInfo = inv.ContactInfo,
             PaidAt = inv.PaidAt

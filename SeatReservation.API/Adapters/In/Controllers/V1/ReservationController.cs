@@ -1,4 +1,4 @@
-﻿using Asp.Versioning;
+using Asp.Versioning;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -28,13 +28,13 @@ public sealed class ReservationController(
     {
         await validator.ValidateAndThrowAsync(request, ct);
         var result = await reservationService.HoldSeatsAsync(guestId, [request.SeatId], ct);
-        if (result.IsFailure) return ToProblem(result.Error!);
+        if (!result.IsSuccess) return ToProblem(result.Error!);
 
-        var hold = result.Value;
+        var hold = result.Value!;
         return CreatedAtAction(nameof(GetById), new { version = "1", id = hold.Id }, new ReservationResponse
         {
             ReservationId = hold.Id,
-            SeatId = hold.Seats[0].SeatId,
+            SeatId = hold.Seats[0].Id,
             TotalPrice = hold.TotalAmount,
             Status = "Locked",
             ExpiresAt = hold.ExpiresAt,
@@ -46,15 +46,15 @@ public sealed class ReservationController(
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
     {
         var result = await reservationService.GetDetailAsync(id, ct);
-        if (result.IsFailure) return ToProblem(result.Error!);
+        if (!result.IsSuccess) return ToProblem(result.Error!);
 
-        var detail = result.Value;
+        var detail = result.Value!;
         if (detail.Invoice is { } inv)
         {
             return Ok(new ReservationResponse
             {
                 ReservationId = inv.ReservationId,
-                SeatId = inv.Seats[0].SeatId,
+                SeatId = inv.Seats[0].Id,
                 TotalPrice = inv.TotalAmount,
                 Status = "Confirmed",
                 InvoiceNumber = inv.InvoiceNumber,
@@ -66,7 +66,7 @@ public sealed class ReservationController(
         return Ok(new ReservationResponse
         {
             ReservationId = hold.Id,
-            SeatId = hold.Seats[0].SeatId,
+            SeatId = hold.Seats[0].Id,
             TotalPrice = hold.TotalAmount,
             Status = "Locked",
             ExpiresAt = hold.ExpiresAt,
@@ -79,13 +79,13 @@ public sealed class ReservationController(
     public async Task<IActionResult> Confirm(Guid id, [FromHeader(Name = "X-Guest-Id")] string guestId, CancellationToken ct)
     {
         var result = await reservationService.ConfirmAsync(guestId, id, PaymentProvider.Cash, null, ct);
-        if (result.IsFailure) return ToProblem(result.Error!);
+        if (!result.IsSuccess) return ToProblem(result.Error!);
 
-        var inv = result.Value;
+        var inv = result.Value!;
         return Ok(new ReservationResponse
         {
             ReservationId = inv.ReservationId,
-            SeatId = inv.Seats[0].SeatId,
+            SeatId = inv.Seats[0].Id,
             TotalPrice = inv.TotalAmount,
             Status = "Confirmed",
             InvoiceNumber = inv.InvoiceNumber,
@@ -97,7 +97,7 @@ public sealed class ReservationController(
     public async Task<IActionResult> Release(Guid id, [FromHeader(Name = "X-Guest-Id")] string guestId, CancellationToken ct)
     {
         var result = await reservationService.ReleaseAsync(guestId, id, ct);
-        return result.IsFailure ? ToProblem(result.Error!) : NoContent();
+        return !result.IsSuccess ? ToProblem(result.Error!) : NoContent();
     }
 
     private IActionResult ToProblem(Error error) => error.Type switch
