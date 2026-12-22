@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "SeatReservation.AppHost/SeatReservation.AppHost.csproj"
+  }
+}
