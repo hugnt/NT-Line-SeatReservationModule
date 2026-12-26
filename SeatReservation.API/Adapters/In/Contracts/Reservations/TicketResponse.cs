@@ -1,7 +1,7 @@
-﻿using SeatReservation.API.Core.Models;
+using SeatReservation.API.Core.Models;
 using SeatReservation.API.Core.Models.Enums;
 
-namespace SeatReservation.API.Adapters.In.Contracts.V2;
+namespace SeatReservation.API.Adapters.In.Contracts.Reservations;
 
 public sealed class TicketResponse
 {

@@ -1,4 +1,4 @@
-﻿using SeatReservation.API.Core.Models;
+using SeatReservation.API.Core.Models.Entity;
 using SeatReservation.API.Core.Ports.Out;
 using StackExchange.Redis;
 using System.Text.Json;
@@ -8,17 +8,30 @@ namespace SeatReservation.API.Adapters.Out.Redis;
 public sealed class RedisSeatCache(IConnectionMultiplexer redis) : ISeatCache
 {
     private readonly IDatabase _db = redis.GetDatabase();
-    private const string CacheKey = "cinema:seatmap:cache";
+    private const string SeatsKey = "cinema:seats:cache";
+    private const string SeatTypesKey = "cinema:seat-types:cache";
 
-    public async Task<SeatMap?> GetAsync(CancellationToken ct = default)
-    {
-        var json = await _db.StringGetAsync(CacheKey);
-        return json.IsNullOrEmpty ? null : JsonSerializer.Deserialize<SeatMap>(json.ToString());
-    }
+    public Task<List<SeatType>?> GetSeatTypesAsync(CancellationToken ct = default)
+        => GetAsync<SeatType>(SeatTypesKey);
 
-    public Task SetAsync(SeatMap seatMap, TimeSpan ttl, CancellationToken ct = default)
-        => _db.StringSetAsync(CacheKey, JsonSerializer.Serialize(seatMap), (Expiration)ttl);
+    public Task SetSeatTypesAsync(List<SeatType> seatTypes, TimeSpan ttl, CancellationToken ct = default)
+        => SetAsync(SeatTypesKey, seatTypes, ttl);
+
+    public Task<List<Seat>?> GetSeatsAsync(CancellationToken ct = default)
+        => GetAsync<Seat>(SeatsKey);
+
+    public Task SetSeatsAsync(List<Seat> seats, TimeSpan ttl, CancellationToken ct = default)
+        => SetAsync(SeatsKey, seats, ttl);
 
     public Task InvalidateAsync(CancellationToken ct = default)
-        => _db.KeyDeleteAsync(CacheKey);
+        => _db.KeyDeleteAsync(SeatsKey);
+
+    private async Task<List<T>?> GetAsync<T>(string key)
+    {
+        var json = await _db.StringGetAsync(key);
+        return json.IsNullOrEmpty ? null : JsonSerializer.Deserialize<List<T>>(json.ToString());
+    }
+
+    private Task SetAsync<T>(string key, List<T> value, TimeSpan ttl)
+        => _db.StringSetAsync(key, JsonSerializer.Serialize(value), (Expiration)ttl);
 }

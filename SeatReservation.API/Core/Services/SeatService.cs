@@ -1,4 +1,4 @@
-﻿using SeatReservation.API.Core.Models;
+﻿using SeatReservation.API.Core.Models.Entity;
 using SeatReservation.API.Core.Ports.In;
 using SeatReservation.API.Core.Ports.Out;
 
@@ -8,15 +8,9 @@ public sealed class SeatService(
     ISeatTypeRepository seatTypeRepository,
     ISeatRepository seatRepository) : ISeatService
 {
-    public async Task<SeatMap> GetSeatMapAsync(CancellationToken ct = default)
-    {
-        var seatTypes = await seatTypeRepository.GetAllAsync(ct);
-        var seats = await seatRepository.GetAllSeatsAsync(ct);
+    public Task<List<SeatType>> GetSeatTypesAsync(CancellationToken ct = default)
+        => seatTypeRepository.GetAllAsync(ct);
 
-        return new SeatMap
-        {
-            SeatTypes = seatTypes,
-            Seats = seats
-        };
-    }
+    public Task<List<Seat>> GetSeatsAsync(CancellationToken ct = default)
+        => seatRepository.GetAllSeatsAsync(ct);
 }

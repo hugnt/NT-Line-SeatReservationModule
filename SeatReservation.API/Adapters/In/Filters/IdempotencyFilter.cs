@@ -1,12 +1,10 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Filters;
 using StackExchange.Redis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace SeatReservation.API.Adapters.In.Filters;
 
-public sealed class IdempotencyFilter(IConnectionMultiplexer redis) : IAsyncActionFilter
+public sealed class IdempotencyFilter(IConnectionMultiplexer redis) : IEndpointFilter
 {
     private readonly IDatabase _db = redis.GetDatabase();
     private static readonly TimeSpan KeyTtl = TimeSpan.FromMinutes(5);
@@ -22,13 +20,12 @@ public sealed class IdempotencyFilter(IConnectionMultiplexer redis) : IAsyncActi
         public string BodyJson { get; set; } = string.Empty;
     }
 
-    public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var keyHeader = context.HttpContext.Request.Headers["Idempotency-Key"].FirstOrDefault();
         if (string.IsNullOrWhiteSpace(keyHeader))
         {
-            await next();
-            return;
+            return await next(context);
         }
 
         var redisKey = $"idempotency:{context.HttpContext.Request.Path}:{keyHeader}";
@@ -38,28 +35,22 @@ public sealed class IdempotencyFilter(IConnectionMultiplexer redis) : IAsyncActi
         {
             var cached = JsonSerializer.Deserialize<CachedResponse>(cachedRaw.ToString())!;
             context.HttpContext.Response.Headers["X-Idempotency-Replay"] = "true";
-            context.Result = new ContentResult
-            {
-                StatusCode = cached.StatusCode,
-                Content = cached.BodyJson,
-                ContentType = "application/json"
-            };
-            return;
+            return Results.Content(cached.BodyJson, "application/json", statusCode: cached.StatusCode);
         }
 
-        var executed = await next();
-        if (executed.Exception is null && executed.Result is ObjectResult objResult)
+        var result = await next(context);
+
+        if (result is IStatusCodeHttpResult { StatusCode: >= 200 and < 300 } statusResult
+            && result is IValueHttpResult valueResult)
         {
-            var statusCode = objResult.StatusCode ?? StatusCodes.Status200OK;
-            if (statusCode is >= 200 and < 300)
+            var payload = new CachedResponse
             {
-                var payload = new CachedResponse
-                {
-                    StatusCode = statusCode,
-                    BodyJson = JsonSerializer.Serialize(objResult.Value, JsonOptions)
-                };
-                await _db.StringSetAsync(redisKey, JsonSerializer.Serialize(payload), (Expiration)KeyTtl);
-            }
+                StatusCode = statusResult.StatusCode.Value,
+                BodyJson = JsonSerializer.Serialize(valueResult.Value, JsonOptions)
+            };
+            await _db.StringSetAsync(redisKey, JsonSerializer.Serialize(payload), (Expiration)KeyTtl);
         }
+
+        return result;
     }
 }

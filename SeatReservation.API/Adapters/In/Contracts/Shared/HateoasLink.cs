@@ -1,4 +1,4 @@
-﻿namespace SeatReservation.API.Adapters.In.Contracts.Common;
+namespace SeatReservation.API.Adapters.In.Contracts.Shared;
 
 public class HateoasLink
 {

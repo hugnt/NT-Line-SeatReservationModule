@@ -1,4 +1,6 @@
+using FluentValidation;
 using SeatReservation.API.Core.Common;
+using SeatReservation.API.Core.Errors;
 using SeatReservation.API.Core.Models;
 using SeatReservation.API.Core.Models.Entity;
 using SeatReservation.API.Core.Models.Enums;
@@ -13,7 +15,8 @@ public sealed class ReservationService(
     ISeatCache seatCache,
     IReservationHoldCache holdCache,
     IInvoiceRepository invoiceRepository,
-    IPaymentGatewayFactory paymentGatewayFactory) : IReservationService
+    IPaymentGatewayFactory paymentGatewayFactory,
+    IValidator<HoldSeatsCommand> holdSeatsValidator) : IReservationService
 {
     private static readonly TimeSpan HoldTtl = TimeSpan.FromMinutes(5);
 
@@ -22,6 +25,15 @@ public sealed class ReservationService(
         List<string> seatIds,
         CancellationToken ct = default)
     {
+        var validation = await holdSeatsValidator.ValidateAsync(new HoldSeatsCommand(guestId, seatIds), ct);
+        if (!validation.IsValid)
+        {
+            var errors = validation.Errors
+                .Select(e => Error.Validation(e.ErrorCode ?? DomainErrors.Codes.ValidationGeneric, e.ErrorMessage))
+                .ToList();
+            return Result.Failure<ReservationHold>(errors);
+        }
+
         var normalized = seatIds.Select(s => s.Trim().ToUpperInvariant()).Distinct().ToList();
         var layouts = await seatRepository.GetSeatLayoutAsync(ct);
         var seatTypes = await seatTypeRepository.GetAllAsync(ct);
@@ -33,7 +45,7 @@ public sealed class ReservationService(
             var seatType = layout is null ? null : seatTypes.FirstOrDefault(x => x.Tier == layout.Tier);
 
             if (layout is null || seatType is null)
-                return Result.Failure<ReservationHold>(Error.Validation("Seat.Invalid", $"Ghế '{seatId}' không tồn tại."));
+                return Result.Failure<ReservationHold>(DomainErrors.Seat.Invalid(seatId));
 
             items.Add(new ReservationSeatItem
             {
@@ -45,18 +57,9 @@ public sealed class ReservationService(
 
         var locked = await seatRepository.TryLockSeatsAsync(guestId, normalized, HoldTtl, ct);
         if (!locked)
-            return Result.Failure<ReservationHold>(Error.Conflict("Seat.Conflict", "Một hoặc nhiều ghế đã có người giữ hoặc đã bán."));
+            return Result.Failure<ReservationHold>(DomainErrors.Seat.Conflict);
 
-        var now = DateTimeOffset.UtcNow;
-        var hold = new ReservationHold
-        {
-            Id = Guid.NewGuid(),
-            GuestId = guestId,
-            Seats = items,
-            TotalAmount = items.Sum(x => x.UnitPrice),
-            CreatedAt = now,
-            ExpiresAt = now.Add(HoldTtl)
-        };
+        var hold = ReservationHold.Create(guestId, items, HoldTtl);
 
         await holdCache.SetAsync(hold, HoldTtl, ct);
         await seatCache.InvalidateAsync(ct);
@@ -74,7 +77,7 @@ public sealed class ReservationService(
         if (hold is not null)
             return Result.Success(new ReservationDetail { Hold = hold });
 
-        return Result.Failure<ReservationDetail>(Error.NotFound("Reservation.NotFound", $"Không tìm thấy đơn giữ chỗ '{reservationId}' hoặc đã hết hạn."));
+        return Result.Failure<ReservationDetail>(DomainErrors.Reservation.NotFound(reservationId));
     }
 
     public async Task<Result<Invoice>> ConfirmAsync(
@@ -86,14 +89,14 @@ public sealed class ReservationService(
     {
         var existingInvoice = await invoiceRepository.GetByReservationIdAsync(reservationId, ct);
         if (existingInvoice is not null)
-            return Result.Failure<Invoice>(Error.Conflict("Reservation.AlreadyConfirmed", "Đơn này đã được thanh toán trước đó."));
+            return Result.Failure<Invoice>(DomainErrors.Reservation.AlreadyConfirmed);
 
         var hold = await holdCache.GetAsync(reservationId, ct);
         if (hold is null)
-            return Result.Failure<Invoice>(Error.NotFound("Reservation.NotFound", $"Phiên giữ chỗ '{reservationId}' không tồn tại hoặc đã hết hạn 5 phút."));
+            return Result.Failure<Invoice>(DomainErrors.Reservation.NotFound(reservationId));
 
-        if (!string.Equals(hold.GuestId, guestId, StringComparison.Ordinal))
-            return Result.Failure<Invoice>(Error.Forbidden("Reservation.Forbidden", "Bạn không có quyền thanh toán đơn của khách khác."));
+        if (!hold.IsOwnedBy(guestId))
+            return Result.Failure<Invoice>(DomainErrors.Reservation.ForbiddenConfirm);
 
         var gatewayResult = paymentGatewayFactory.GetGateway(paymentProvider);
         if (!gatewayResult.IsSuccess)
@@ -107,19 +110,7 @@ public sealed class ReservationService(
         var seatIds = hold.Seats.Select(s => s.Id).ToList();
         await seatRepository.ConfirmSeatsAsync(guestId, seatIds, ct);
 
-        var invoice = new Invoice
-        {
-            Id = Guid.NewGuid(),
-            InvoiceNumber = receipt.InvoiceNumber,
-            ReservationId = hold.Id,
-            GuestId = guestId,
-            Seats = hold.Seats,
-            TotalAmount = hold.TotalAmount,
-            PaymentProvider = receipt.Provider,
-            ContactInfo = contactInfo,
-            TicketCode = $"TIX-{hold.Id.ToString("N")[..8].ToUpperInvariant()}",
-            PaidAt = receipt.PaidAt
-        };
+        var invoice = Invoice.Create(hold, receipt, contactInfo);
 
         await invoiceRepository.SaveAsync(invoice, ct);
         await holdCache.RemoveAsync(hold.Id, ct);
@@ -132,10 +123,10 @@ public sealed class ReservationService(
     {
         var hold = await holdCache.GetAsync(reservationId, ct);
         if (hold is null)
-            return Result.Failure(Error.NotFound("Reservation.NotFound", $"Không tìm thấy phiên giữ chỗ '{reservationId}'."));
+            return Result.Failure(DomainErrors.Reservation.NotFound(reservationId));
 
-        if (!string.Equals(hold.GuestId, guestId, StringComparison.Ordinal))
-            return Result.Failure(Error.Forbidden("Reservation.Forbidden", "Bạn không có quyền hủy đơn của khách khác."));
+        if (!hold.IsOwnedBy(guestId))
+            return Result.Failure(DomainErrors.Reservation.ForbiddenRelease);
 
         await seatRepository.ReleaseLocksAsync(guestId, hold.Seats.Select(s => s.Id).ToList(), ct);
         await holdCache.RemoveAsync(hold.Id, ct);
@@ -148,7 +139,7 @@ public sealed class ReservationService(
     {
         var invoice = await invoiceRepository.GetByReservationIdAsync(reservationId, ct);
         return invoice is null
-            ? Result.Failure<Invoice>(Error.NotFound("Invoice.NotFound", "Chưa có hóa đơn/vé cho đơn này."))
+            ? Result.Failure<Invoice>(DomainErrors.Invoice.NotFound)
             : Result.Success(invoice);
     }
 }

@@ -1,5 +1,5 @@
 using Asp.Versioning;
-using FluentValidation;
+using SeatReservation.API.Adapters.In.Endpoints;
 using SeatReservation.API.Adapters.In.Filters;
 using System.Threading.RateLimiting;
 
@@ -9,31 +9,30 @@ public static class ServiceRegistration
 {
     public static IServiceCollection AddInboundAdapters(this IServiceCollection services)
     {
-        services.AddControllers();
+        services.AddEndpointsApiExplorer();
         services.AddProblemDetails();
         services.AddExceptionHandler<GlobalExceptionHandler>();
 
         // API Versioning (v1 & v2)
         services.AddApiVersioning(opt =>
         {
-            opt.DefaultApiVersion = new ApiVersion(2, 0);
+            opt.DefaultApiVersion = ApiVersions.Default;
             opt.AssumeDefaultVersionWhenUnspecified = true;
             opt.ReportApiVersions = true;
             opt.ApiVersionReader = new UrlSegmentApiVersionReader();
-            opt.Policies.Sunset(1.0).Effective(DateTimeOffset.Parse("2027-06-01"));
+            opt.Policies.Sunset(ApiVersions.V1).Effective(DateTimeOffset.Parse("2027-06-01"));
         })
-        .AddMvc()
         .AddApiExplorer(opt =>
         {
             opt.GroupNameFormat = "'v'VVV";
             opt.SubstituteApiVersionInUrl = true;
         });
 
-        services.AddOpenApi("v1");
-        services.AddOpenApi("v2");
+        foreach (var (_, segment, _) in ApiVersions.All)
+        {
+            services.AddOpenApi(segment);
+        }
 
-        services.AddScoped<IdempotencyFilter>();
-        services.AddValidatorsFromAssemblyContaining<Program>();
         services.AddRateLimiter(opt =>
         {
             opt.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

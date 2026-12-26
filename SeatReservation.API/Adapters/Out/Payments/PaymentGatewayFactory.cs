@@ -1,4 +1,5 @@
 ﻿using SeatReservation.API.Core.Common;
+using SeatReservation.API.Core.Errors;
 using SeatReservation.API.Core.Models.Enums;
 using SeatReservation.API.Core.Ports.Out;
 
@@ -10,7 +11,7 @@ public sealed class PaymentGatewayFactory(IServiceProvider sp) : IPaymentGateway
     {
         var gateway = sp.GetKeyedService<IPaymentGateway>(provider);
         return gateway is null
-            ? Result.Failure<IPaymentGateway>(Error.Validation("Payment.Unsupported", $"Phương thức thanh toán '{provider}' chưa được hỗ trợ."))
+            ? Result.Failure<IPaymentGateway>(DomainErrors.Payment.Unsupported(provider))
             : Result.Success(gateway);
     }
 }

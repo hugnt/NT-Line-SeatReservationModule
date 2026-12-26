@@ -1,11 +1,10 @@
-﻿using SeatReservation.API.Adapters.In.Contracts.Common;
 using SeatReservation.API.Core.Models;
 using SeatReservation.API.Core.Models.Enums;
 using System.Text.Json.Serialization;
 
-namespace SeatReservation.API.Adapters.In.Contracts.V2;
+namespace SeatReservation.API.Adapters.In.Contracts.Reservations;
 
-public sealed class ReservationResponse
+public sealed class ReservationResponseV2
 {
     public Guid ReservationId { get; set; }
     public List<ReservationSeatItem> Seats { get; set; } = [];

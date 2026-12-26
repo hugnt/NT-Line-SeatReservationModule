@@ -23,5 +23,9 @@
 	<ItemGroup>
 		<ProjectReference Include="..\SeatReservation.ServiceDefaults\SeatReservation.ServiceDefaults.csproj" />
 	</ItemGroup>
+	<ItemGroup>
+	  <Folder Include="Adapters\In\Endpoints\Seats\" />
+	  <Folder Include="Adapters\In\Endpoints\Reservations\" />
+	</ItemGroup>
 
 </Project>

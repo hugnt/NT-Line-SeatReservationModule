@@ -1,4 +1,5 @@
 using SeatReservation.API.Adapters.In;
+using SeatReservation.API.Adapters.In.Endpoints;
 using SeatReservation.API.Adapters.Out;
 using SeatReservation.API.Core;
 
@@ -29,11 +30,17 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.UseSwaggerUI(opt =>
     {
-        opt.SwaggerEndpoint("/openapi/v2.json", "SeatReservation API v2");
-        opt.SwaggerEndpoint("/openapi/v1.json", "SeatReservation API v1 (Deprecated)");
+        foreach (var (_, segment, isDeprecated) in ApiVersions.All.Reverse())
+        {
+            var title = isDeprecated
+                ? $"SeatReservation API {segment} (Deprecated)"
+                : $"SeatReservation API {segment}";
+            opt.SwaggerEndpoint($"/openapi/{segment}.json", title);
+        }
+
         opt.RoutePrefix = "swagger";
     });
 }
 
-app.MapControllers();
+app.MapEndpoints();
 app.Run();

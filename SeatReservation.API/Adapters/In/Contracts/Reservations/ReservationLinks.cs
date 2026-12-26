@@ -1,6 +1,7 @@
-﻿using System.Text.Json.Serialization;
+using SeatReservation.API.Adapters.In.Contracts.Shared;
+using System.Text.Json.Serialization;
 
-namespace SeatReservation.API.Adapters.In.Contracts.Common;
+namespace SeatReservation.API.Adapters.In.Contracts.Reservations;
 
 public class ReservationLinks
 {

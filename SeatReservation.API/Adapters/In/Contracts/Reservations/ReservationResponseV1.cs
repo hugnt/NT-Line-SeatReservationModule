@@ -1,9 +1,8 @@
-﻿using SeatReservation.API.Adapters.In.Contracts.Common;
 using System.Text.Json.Serialization;
 
-namespace SeatReservation.API.Adapters.In.Contracts.V1;
+namespace SeatReservation.API.Adapters.In.Contracts.Reservations;
 
-public sealed class ReservationResponse
+public sealed class ReservationResponseV1
 {
     public Guid ReservationId { get; set; }
     public string SeatId { get; set; } = string.Empty;
