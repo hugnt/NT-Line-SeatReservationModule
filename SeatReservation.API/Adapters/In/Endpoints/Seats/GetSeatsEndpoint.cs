@@ -7,17 +7,10 @@ public sealed class GetSeatsEndpoint : IEndpoint
 {
     public void Map(IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup(SeatRoutes.Base).WithTags(SeatRoutes.Tag);
-
-        group.MapGet("", HandleV1).MapToApiVersion(ApiVersions.V1);
-        group.MapGet("", HandleV2).MapToApiVersion(ApiVersions.V2);
+        app.MapGroup(SeatRoutes.Base)
+            .WithTags(SeatRoutes.Tag)
+            .MapGet(string.Empty, Handle);
     }
-
-    private static Task<IResult> HandleV1(ISeatService seatService, CancellationToken ct)
-        => Handle(seatService, ApiVersions.V1, ct);
-
-    private static Task<IResult> HandleV2(ISeatService seatService, CancellationToken ct)
-        => Handle(seatService, ApiVersions.V2, ct);
 
     private static async Task<IResult> Handle(
         ISeatService seatService, Asp.Versioning.ApiVersion version, CancellationToken ct)
