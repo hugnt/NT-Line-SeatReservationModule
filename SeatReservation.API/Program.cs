@@ -19,6 +19,8 @@ builder.Services
     .AddOutboundAdapters()
     .AddInboundAdapters();
 
+
+
 var app = builder.Build();
 
 app.MapDefaultEndpoints();

@@ -11,10 +11,7 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.2" />
     <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\SeatReservation.API\SeatReservation.API.csproj" />
+    <PackageReference Include="Aspire.Hosting.Redis" Version="17.0.2" />
   </ItemGroup>
 
 </Project>

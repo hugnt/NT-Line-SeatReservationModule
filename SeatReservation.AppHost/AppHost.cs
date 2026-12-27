@@ -1,5 +1,11 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-//builder.AddProject<Projects.SeatReservation_API>("seatreservation-api");
+var cache = builder.AddRedis("cache")
+    .WithLifetime(ContainerLifetime.Persistent)
+    .WithRedisInsight();
+
+var api = builder.AddDotnetProject("seat-reservation", "../SeatReservation.API/SeatReservation.API.csproj")
+    .WithReference(cache)
+    .WaitFor(cache);
 
 builder.Build().Run();
