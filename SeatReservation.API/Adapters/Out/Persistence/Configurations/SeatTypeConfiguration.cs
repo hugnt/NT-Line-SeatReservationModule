@@ -8,7 +8,7 @@ internal sealed class SeatTypeConfiguration : IEntityTypeConfiguration<SeatType>
 {
     public void Configure(EntityTypeBuilder<SeatType> builder)
     {
-        builder.ToTable("SeatTypes");
+        builder.ToTable(PersistenceConstants.Tables.SeatTypes);
 
         builder.HasKey(x => x.Tier);
 

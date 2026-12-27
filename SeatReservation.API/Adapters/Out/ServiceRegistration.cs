@@ -16,14 +16,15 @@ public static class ServiceRegistration
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddSingleton(new ActivitySource("SeatReservation.Telemetry"));
-        services.AddSingleton(new Meter("SeatReservation.Telemetry"));
+        services.AddSingleton(new ActivitySource(TelemetryConstants.SourceName));
+        services.AddSingleton(new Meter(TelemetryConstants.SourceName));
 
         // Persistence (EF Core: InMemory by default; switchable via Database:Provider)
         services.AddPersistence(configuration);
 
         // Redis Caches
         services.AddScoped<ISeatCache, RedisSeatCache>();
+        services.AddScoped<ISeatTypeCache, RedisSeatTypeCache>();
         services.AddScoped<IReservationHoldCache, RedisReservationHoldCache>();
 
         // Keyed Services + Factory (Payment Gateways)

@@ -1,4 +1,5 @@
 using SeatReservation.API.Adapters.In.Contracts.Reservations;
+using SeatReservation.API.Core.Models.Enums;
 using SeatReservation.API.Core.Ports.In;
 
 namespace SeatReservation.API.Adapters.In.Endpoints.Reservations;
@@ -32,7 +33,7 @@ public sealed class GetReservationEndpoint : IEndpoint
                 ReservationId = inv.ReservationId,
                 SeatId = inv.Seats[0].Id,
                 TotalPrice = inv.TotalAmount,
-                Status = "Confirmed",
+                Status = ReservationStatus.Confirmed,
                 InvoiceNumber = inv.InvoiceNumber,
                 Links = ReservationLinkBuilder.ForInvoice(id, ApiVersions.V1)
             });
@@ -44,7 +45,7 @@ public sealed class GetReservationEndpoint : IEndpoint
             ReservationId = hold.Id,
             SeatId = hold.Seats[0].Id,
             TotalPrice = hold.TotalAmount,
-            Status = "Locked",
+            Status = ReservationStatus.Locked,
             ExpiresAt = hold.ExpiresAt,
             Links = ReservationLinkBuilder.ForHold(id, ApiVersions.V1)
         });
@@ -66,7 +67,7 @@ public sealed class GetReservationEndpoint : IEndpoint
                 ReservationId = inv.ReservationId,
                 Seats = inv.Seats,
                 TotalAmount = inv.TotalAmount,
-                Status = "Confirmed",
+                Status = ReservationStatus.Confirmed,
                 InvoiceId = inv.Id,
                 InvoiceNumber = inv.InvoiceNumber,
                 PaymentProvider = inv.PaymentProvider,
@@ -80,7 +81,7 @@ public sealed class GetReservationEndpoint : IEndpoint
             ReservationId = hold.Id,
             Seats = hold.Seats,
             TotalAmount = hold.TotalAmount,
-            Status = "Locked",
+            Status = ReservationStatus.Locked,
             ExpiresAt = hold.ExpiresAt,
             Links = ReservationLinkBuilder.ForHold(id, ApiVersions.V2)
         });

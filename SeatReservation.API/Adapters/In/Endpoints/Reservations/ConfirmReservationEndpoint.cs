@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SeatReservation.API.Adapters.In.Contracts.Reservations;
+using SeatReservation.API.Adapters.In.Contracts.Shared;
 using SeatReservation.API.Adapters.In.Filters;
 using SeatReservation.API.Core.Models.Enums;
 using SeatReservation.API.Core.Ports.In;
@@ -23,7 +24,7 @@ public sealed class ConfirmReservationEndpoint : IEndpoint
 
     private static async Task<IResult> HandleV1(
         Guid id,
-        [FromHeader(Name = "X-Guest-Id")] string guestId,
+        [FromHeader(Name = ApiHeaders.GuestId)] string guestId,
         IReservationService reservationService,
         CancellationToken ct)
     {
@@ -36,7 +37,7 @@ public sealed class ConfirmReservationEndpoint : IEndpoint
             ReservationId = inv.ReservationId,
             SeatId = inv.Seats[0].Id,
             TotalPrice = inv.TotalAmount,
-            Status = "Confirmed",
+            Status = ReservationStatus.Confirmed,
             InvoiceNumber = inv.InvoiceNumber,
             Links = ReservationLinkBuilder.ForInvoice(id, ApiVersions.V1)
         });
@@ -44,7 +45,7 @@ public sealed class ConfirmReservationEndpoint : IEndpoint
 
     private static async Task<IResult> HandleV2(
         Guid id,
-        [FromHeader(Name = "X-Guest-Id")] string guestId,
+        [FromHeader(Name = ApiHeaders.GuestId)] string guestId,
         [FromBody] ConfirmReservationRequest? request,
         IReservationService reservationService,
         CancellationToken ct)
@@ -59,7 +60,7 @@ public sealed class ConfirmReservationEndpoint : IEndpoint
             ReservationId = inv.ReservationId,
             Seats = inv.Seats,
             TotalAmount = inv.TotalAmount,
-            Status = "Confirmed",
+            Status = ReservationStatus.Confirmed,
             InvoiceId = inv.Id,
             InvoiceNumber = inv.InvoiceNumber,
             PaymentProvider = inv.PaymentProvider,

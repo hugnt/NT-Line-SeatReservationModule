@@ -1,3 +1,4 @@
+using SeatReservation.API.Adapters.In.Contracts.Shared;
 using StackExchange.Redis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -22,7 +23,7 @@ public sealed class IdempotencyFilter(IConnectionMultiplexer redis) : IEndpointF
 
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
-        var keyHeader = context.HttpContext.Request.Headers["Idempotency-Key"].FirstOrDefault();
+        var keyHeader = context.HttpContext.Request.Headers[ApiHeaders.IdempotencyKey].FirstOrDefault();
         if (string.IsNullOrWhiteSpace(keyHeader))
         {
             return await next(context);
@@ -34,7 +35,7 @@ public sealed class IdempotencyFilter(IConnectionMultiplexer redis) : IEndpointF
         if (!cachedRaw.IsNullOrEmpty)
         {
             var cached = JsonSerializer.Deserialize<CachedResponse>(cachedRaw.ToString())!;
-            context.HttpContext.Response.Headers["X-Idempotency-Replay"] = "true";
+            context.HttpContext.Response.Headers[ApiHeaders.IdempotencyReplay] = "true";
             return Results.Content(cached.BodyJson, "application/json", statusCode: cached.StatusCode);
         }
 

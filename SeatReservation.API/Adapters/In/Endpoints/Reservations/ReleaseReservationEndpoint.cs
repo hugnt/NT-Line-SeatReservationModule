@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using SeatReservation.API.Adapters.In.Contracts.Shared;
 using SeatReservation.API.Core.Ports.In;
 
 namespace SeatReservation.API.Adapters.In.Endpoints.Reservations;
@@ -15,7 +16,7 @@ public sealed class ReleaseReservationEndpoint : IEndpoint
 
     private static async Task<IResult> Handle(
         Guid id,
-        [FromHeader(Name = "X-Guest-Id")] string guestId,
+        [FromHeader(Name = ApiHeaders.GuestId)] string guestId,
         IReservationService reservationService,
         CancellationToken ct)
     {

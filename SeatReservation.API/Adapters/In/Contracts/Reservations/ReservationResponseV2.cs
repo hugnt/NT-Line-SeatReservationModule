@@ -9,7 +9,7 @@ public sealed class ReservationResponseV2
     public Guid ReservationId { get; set; }
     public List<ReservationSeatItem> Seats { get; set; } = [];
     public decimal TotalAmount { get; set; }
-    public string Status { get; set; } = string.Empty;
+    public ReservationStatus Status { get; set; }
     public DateTimeOffset? ExpiresAt { get; set; }
     public Guid? InvoiceId { get; set; }
     public string? InvoiceNumber { get; set; }

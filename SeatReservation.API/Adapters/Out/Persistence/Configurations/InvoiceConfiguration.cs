@@ -9,7 +9,7 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
 {
     public void Configure(EntityTypeBuilder<Invoice> builder)
     {
-        builder.ToTable("Invoices");
+        builder.ToTable(PersistenceConstants.Tables.Invoices);
 
         builder.HasKey(x => x.Id);
 
@@ -41,15 +41,15 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
 
         builder.OwnsMany(x => x.Seats, seat =>
         {
-            seat.ToTable("InvoiceSeats");
-            seat.WithOwner().HasForeignKey("InvoiceId");
+            seat.ToTable(PersistenceConstants.Tables.InvoiceSeats);
+            seat.WithOwner().HasForeignKey(PersistenceConstants.Columns.InvoiceId);
 
             seat.Property(s => s.Id)
-                .HasColumnName("SeatId")
+                .HasColumnName(PersistenceConstants.Columns.SeatId)
                 .HasMaxLength(16)
                 .IsRequired();
 
-            seat.HasKey("InvoiceId", nameof(ReservationSeatItem.Id));
+            seat.HasKey(PersistenceConstants.Columns.InvoiceId, nameof(ReservationSeatItem.Id));
 
             seat.Property(s => s.Tier)
                 .HasConversion<string>()

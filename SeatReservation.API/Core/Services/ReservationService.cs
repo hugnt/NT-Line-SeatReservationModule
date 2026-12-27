@@ -62,7 +62,7 @@ public sealed class ReservationService(
         var hold = ReservationHold.Create(guestId, items, HoldTtl);
 
         await holdCache.SetAsync(hold, HoldTtl, ct);
-        await seatCache.InvalidateAsync(ct);
+        await seatCache.RemoveAsync(ct);
 
         return Result.Success(hold);
     }
@@ -114,7 +114,7 @@ public sealed class ReservationService(
 
         await invoiceRepository.SaveAsync(invoice, ct);
         await holdCache.RemoveAsync(hold.Id, ct);
-        await seatCache.InvalidateAsync(ct);
+        await seatCache.RemoveAsync(ct);
 
         return Result.Success(invoice);
     }
@@ -130,7 +130,7 @@ public sealed class ReservationService(
 
         await seatRepository.ReleaseLocksAsync(guestId, hold.Seats.Select(s => s.Id).ToList(), ct);
         await holdCache.RemoveAsync(hold.Id, ct);
-        await seatCache.InvalidateAsync(ct);
+        await seatCache.RemoveAsync(ct);
 
         return Result.Success();
     }

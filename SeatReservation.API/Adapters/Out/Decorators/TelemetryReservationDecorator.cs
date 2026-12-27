@@ -13,14 +13,14 @@ public sealed class TelemetryReservationDecorator(
     ActivitySource activitySource,
     Meter meter) : IReservationService
 {
-    private readonly Counter<long> _conflictCounter = meter.CreateCounter<long>("cinema.seats.conflict");
-    private readonly Counter<long> _confirmedCounter = meter.CreateCounter<long>("cinema.reservations.confirmed");
+    private readonly Counter<long> _conflictCounter = meter.CreateCounter<long>(TelemetryConstants.Metrics.SeatsConflict);
+    private readonly Counter<long> _confirmedCounter = meter.CreateCounter<long>(TelemetryConstants.Metrics.ReservationsConfirmed);
 
     public async Task<Result<ReservationHold>> HoldSeatsAsync(string guestId, List<string> seatIds, CancellationToken ct = default)
     {
-        using var activity = activitySource.StartActivity("Reservation.HoldSeats");
-        activity?.SetTag("guest_id", guestId);
-        activity?.SetTag("seats.count", seatIds.Count);
+        using var activity = activitySource.StartActivity(TelemetryConstants.Activities.HoldSeats);
+        activity?.SetTag(TelemetryConstants.Tags.GuestId, guestId);
+        activity?.SetTag(TelemetryConstants.Tags.SeatsCount, seatIds.Count);
 
         var result = await inner.HoldSeatsAsync(guestId, seatIds, ct);
         if (!result.IsSuccess)
@@ -38,15 +38,15 @@ public sealed class TelemetryReservationDecorator(
 
     public async Task<Result<Invoice>> ConfirmAsync(string guestId, Guid reservationId, PaymentProvider paymentProvider, string? contactInfo, CancellationToken ct = default)
     {
-        using var activity = activitySource.StartActivity("Reservation.Confirm");
-        activity?.SetTag("reservation.id", reservationId);
-        activity?.SetTag("payment.provider", paymentProvider.ToString());
+        using var activity = activitySource.StartActivity(TelemetryConstants.Activities.Confirm);
+        activity?.SetTag(TelemetryConstants.Tags.ReservationId, reservationId);
+        activity?.SetTag(TelemetryConstants.Tags.PaymentProvider, paymentProvider.ToString());
 
         var result = await inner.ConfirmAsync(guestId, reservationId, paymentProvider, contactInfo, ct);
         if (result.IsSuccess)
         {
             _confirmedCounter.Add(1);
-            activity?.SetTag("invoice.number", result.Value!.InvoiceNumber);
+            activity?.SetTag(TelemetryConstants.Tags.InvoiceNumber, result.Value!.InvoiceNumber);
             activity?.SetStatus(ActivityStatusCode.Ok);
         }
         else activity?.SetStatus(ActivityStatusCode.Error, result.Error?.Message);
@@ -56,8 +56,8 @@ public sealed class TelemetryReservationDecorator(
 
     public async Task<Result> ReleaseAsync(string guestId, Guid reservationId, CancellationToken ct = default)
     {
-        using var activity = activitySource.StartActivity("Reservation.Release");
-        activity?.SetTag("reservation.id", reservationId);
+        using var activity = activitySource.StartActivity(TelemetryConstants.Activities.Release);
+        activity?.SetTag(TelemetryConstants.Tags.ReservationId, reservationId);
 
         var result = await inner.ReleaseAsync(guestId, reservationId, ct);
         activity?.SetStatus(result.IsSuccess ? ActivityStatusCode.Ok : ActivityStatusCode.Error, result.Error?.Message);
