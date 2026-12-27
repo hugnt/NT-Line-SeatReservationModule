@@ -4,7 +4,7 @@ var cache = builder.AddRedis("cache")
     .WithLifetime(ContainerLifetime.Persistent)
     .WithRedisInsight();
 
-var api = builder.AddDotnetProject("seat-reservation", "../SeatReservation.API/SeatReservation.API.csproj")
+var api = builder.AddDotnetProject("apiservice", "../SeatReservation.API/SeatReservation.API.csproj")
     .WithReference(cache)
     .WaitFor(cache);
 

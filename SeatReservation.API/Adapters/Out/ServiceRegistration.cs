@@ -1,6 +1,6 @@
-﻿using SeatReservation.API.Adapters.Out.Data;
 using SeatReservation.API.Adapters.Out.Decorators;
 using SeatReservation.API.Adapters.Out.Payments;
+using SeatReservation.API.Adapters.Out.Persistence;
 using SeatReservation.API.Adapters.Out.Redis;
 using SeatReservation.API.Core.Models.Enums;
 using SeatReservation.API.Core.Ports.In;
@@ -12,18 +12,19 @@ namespace SeatReservation.API.Adapters.Out;
 
 public static class ServiceRegistration
 {
-    public static IServiceCollection AddOutboundAdapters(this IServiceCollection services)
+    public static IServiceCollection AddOutboundAdapters(
+        this IServiceCollection services,
+        IConfiguration configuration)
     {
         services.AddSingleton(new ActivitySource("SeatReservation.Telemetry"));
         services.AddSingleton(new Meter("SeatReservation.Telemetry"));
 
-        // Data & Redis
-        services.AddSingleton<CinemaDataLoader>();
-        services.AddSingleton<ISeatTypeRepository, JsonSeatTypeRepository>();
-        services.AddScoped<ISeatRepository, RedisSeatRepository>();
+        // Persistence (EF Core: InMemory by default; switchable via Database:Provider)
+        services.AddPersistence(configuration);
+
+        // Redis Caches
         services.AddScoped<ISeatCache, RedisSeatCache>();
         services.AddScoped<IReservationHoldCache, RedisReservationHoldCache>();
-        services.AddScoped<IInvoiceRepository, RedisInvoiceRepository>();
 
         // Keyed Services + Factory (Payment Gateways)
         services.AddKeyedScoped<IPaymentGateway, MomoPaymentGateway>(PaymentProvider.Momo);

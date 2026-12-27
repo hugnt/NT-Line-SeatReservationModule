@@ -1,6 +1,7 @@
 using SeatReservation.API.Adapters.In;
 using SeatReservation.API.Adapters.In.Endpoints;
 using SeatReservation.API.Adapters.Out;
+using SeatReservation.API.Adapters.Out.Persistence;
 using SeatReservation.API.Core;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,12 +17,12 @@ builder.AddRedisClient("cache");
 
 builder.Services
     .AddCore()
-    .AddOutboundAdapters()
+    .AddOutboundAdapters(builder.Configuration)
     .AddInboundAdapters();
 
-
-
 var app = builder.Build();
+
+await app.InitializeDatabaseAsync();
 
 app.MapDefaultEndpoints();
 app.UseExceptionHandler();
