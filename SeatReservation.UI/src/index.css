@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #060B18;
+    color: #F1F5F9;
+    color-scheme: dark;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.galaxy-backdrop {
+  background-color: #060B18;
+  background-image:
+    radial-gradient(ellipse 72% 38% at 50% -6%, rgba(37, 99, 235, 0.20), rgba(14, 165, 233, 0.06) 46%, transparent 74%),
+    radial-gradient(ellipse 42% 32% at 88% 18%, rgba(99, 102, 241, 0.12), transparent 65%),
+    radial-gradient(ellipse 38% 30% at 12% 78%, rgba(14, 116, 144, 0.10), transparent 68%);
+}
+
+.galaxy-card {
+  background: linear-gradient(180deg, rgba(15, 26, 48, 0.92) 0%, rgba(10, 18, 36, 0.96) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 16px 40px -12px rgba(2, 6, 23, 0.72);
+}
+
+.auditorium-stage {
+  background:
+    radial-gradient(ellipse 68% 44% at 50% 0%, rgba(56, 189, 248, 0.10), transparent 68%),
+    linear-gradient(180deg, #070E1F 0%, #050A15 100%);
+  border: 1px solid rgba(56, 189, 248, 0.13);
+  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.06);
+}
+
+@keyframes slideUpSheet {
+  from {
+    transform: translateY(100%);
+    opacity: 0.75;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes seatSelectPop {
+  0% {
+    transform: scale(0.88) translateY(0);
+  }
+  55% {
+    transform: scale(1.09) translateY(-2px);
+  }
+  100% {
+    transform: scale(1) translateY(-1px);
+  }
+}
+
+@keyframes seatSelectRing {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+@keyframes chipPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-sheet-up {
+  animation: slideUpSheet 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-drawer-right {
+  animation: slideInRight 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-modal-in {
+  animation: fadeInScale 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-seat-pop {
+  animation: seatSelectPop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-seat-ring {
+  animation: seatSelectRing 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-chip-in {
+  animation: chipPopIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-up,
+  .animate-drawer-right,
+  .animate-modal-in,
+  .animate-seat-pop,
+  .animate-seat-ring,
+  .animate-chip-in {
+    animation: none;
+  }
+}

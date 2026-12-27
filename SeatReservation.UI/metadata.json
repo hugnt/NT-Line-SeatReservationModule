@@ -1,0 +1,6 @@
+{
+  "name": "SeatReservation — Đặt Vé Rạp Chiếu Phim",
+  "description": "Ứng dụng đặt vé rạp chiếu phim chuyên nghiệp hỗ trợ chọn ghế trực quan, giữ chỗ thời gian thực, thanh toán đa kênh, vé điện tử QR và Dev Lab kiểm thử API.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

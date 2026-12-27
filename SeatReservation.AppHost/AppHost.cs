@@ -8,4 +8,10 @@ var api = builder.AddDotnetProject("apiservice", "../SeatReservation.API/SeatRes
     .WithReference(cache)
     .WaitFor(cache);
 
+builder.AddViteApp("frontend", "../SeatReservation.UI")
+    .WithNpm()
+    .WithExternalHttpEndpoints()
+    .WithReference(api)
+    .WaitFor(api);
+
 builder.Build().Run();
