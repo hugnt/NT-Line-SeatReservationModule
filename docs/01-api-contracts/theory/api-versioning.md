@@ -42,3 +42,8 @@ public class OrdersController : ControllerBase
 - **Split folders/namespaces by version for large APIs:** Instead of packing `[MapToApiVersion]` for both V1 and V2 into a single controller (which quickly becomes messy in large projects), separate them into `Controllers/V1/OrdersController.cs` and `Controllers/V2/OrdersController.cs` with dedicated DTOs.
 - **Announce retirement (Deprecation & Sunset):** Always enable `ReportApiVersions = true` and mark older versions with `Deprecated = true`. The library automatically attaches the `api-deprecated-versions` HTTP header (and supports configuring a `SunsetPolicy` to communicate the exact retirement date), giving clients time to migrate.
 - **Choose a safe default:** Unless you have special requirements from external partners, **URL Path** (`/api/v1/...`) is usually the most pragmatic choice because it is intuitive, easy to configure in Swagger, easy to route through API Gateways (YARP, Ocelot, Kong), and easy to track in logs.
+
+---
+
+## 4. Further Reading
+- [API Versioning in ASP.NET Core — Milan Jovanović](https://milanjovanovic.tech/blog/api-versioning-in-aspnetcore) — Practical walkthrough covering `Asp.Versioning.Http`, Minimal APIs vs Controllers, version readers, and deprecation.

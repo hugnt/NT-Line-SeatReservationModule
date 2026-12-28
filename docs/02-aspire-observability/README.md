@@ -11,29 +11,35 @@ This document explains how `SeatReservation` orchestrates its frontend, backend 
 This section captures real screenshots from the Aspire Dashboard (`https://localhost:17183`) and explains what each telemetry view proves about the running system.
 
 ### 1. Resources Overview (Orchestration & Health)
-<!-- TODO: Add screenshot ../assets/kpi2-aspire-resources.png -->
+![Aspire Dashboard — Resources Overview](../assets/aspire-overview.png)
 - **What is observed:** All orchestrated resources—`redis-cache` (Docker container), `dotnet-apiservice` (`SeatReservation.API`), and `react-frontend` (`SeatReservation.UI` via Vite)—show status **Running** with healthy probes (`/health` and `/alive`).
 - **Why it matters:** Confirms `AppHost.cs` dependency ordering (`WaitFor(cache)` → `WaitFor(api)`) and service discovery wiring worked without manual `.env` or connection-string setup.
 
 ### 2. Distributed Traces (End-to-End Request & Custom Spans)
-<!-- TODO: Add screenshot ../assets/kpi2-aspire-traces.png -->
+| Distributed Traces List (`API` + `Redis`) | Custom Span Detail (`Reservation.HoldSeats`) |
+| :---: | :---: |
+| ![Aspire Traces List](../assets/aspire-traces-list.png) | ![Aspire Trace Detail](../assets/aspire-trace-detail.png) |
+
 - **What is observed:** Clicking a `POST /api/v2/reservations` or `POST /api/v2/reservations/{id}/confirm` trace shows the full timeline from ASP.NET Core HTTP handling down to custom domain spans (`Reservation.HoldSeats`, `Reservation.Confirm`, `Reservation.Release`) and Redis calls.
 - **Key span tags to verify:** `guest_id`, `seats.count`, `reservation.id`, `payment.provider`, and `invoice.number`, plus `Ok` vs `Error` span status when a `409 Conflict` occurs.
 
 ### 3. Metrics & Custom Business Counters
-<!-- TODO: Add screenshot ../assets/kpi2-aspire-metrics.png -->
+| `cinema.seats.conflict` | `cinema.reservations.confirmed` |
+| :---: | :---: |
+| ![Metric — cinema.seats.conflict](../assets/kpi2-metrics-conflict.png) | ![Metric — cinema.reservations.confirmed](../assets/kpi2-metrics-confirmed.png) |
+
 - **What is observed:** Under `dotnet-apiservice` → **Metrics** → `SeatReservation.Telemetry`, the live charts track custom counters:
   - `cinema.seats.conflict`: spikes immediately when two guests race for the same seat (`409 Conflict`).
   - `cinema.reservations.confirmed`: increments on every successful payment confirmation.
 - **Why it matters:** Combines standard ASP.NET Core / Runtime metrics with real business KPIs in one dashboard.
 
 ### 4. Structured Logs (Correlated by TraceId)
-<!-- TODO: Add screenshot ../assets/kpi2-aspire-logs.png -->
+![Aspire Dashboard — Structured Logs Correlated by TraceId](../assets/kpi2-aspire-logs.png)
 - **What is observed:** Structured log entries from `dotnet-apiservice` include formatted messages, scopes, and clickable `TraceId` links that jump directly to the matching distributed trace.
 - **Why it matters:** Eliminates manual log grepping when diagnosing `400`, `409`, or `429` responses.
 
 ### 5. RedisInsight (Live Cache, Holds & Idempotency Keys)
-<!-- TODO: Add screenshot ../assets/kpi2-redis-insight.png -->
+![RedisInsight — Live Keys & TTLs](../assets/kpi2-redis-insight.png)
 - **What is observed:** Opening RedisInsight from `redis-cache` displays active keys with live TTL countdowns: `cinema:seats:cache` (10s), `cinema:seat-types:cache` (10m), `cinema:hold:{id}` (5m), and `idempotency:{path}:{key}` (5m).
 - **Why it matters:** Visually verifies cache-aside population, immediate seat-cache invalidation on hold/release, and idempotent replay storage.
 

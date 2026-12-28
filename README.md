@@ -15,9 +15,15 @@ Cinema ticket booking is an ideal real-world domain because it naturally trigger
 
 ## App Preview
 
+### React Frontend
 | Interactive Seat Map & Checkout | Built-in Dev / Aspire Lab | Confirmed E-Ticket |
 | :---: | :---: | :---: |
 | ![Seat Map & Checkout](docs/assets/app-seat-map.png) | ![Dev / Aspire Lab Drawer](docs/assets/app-dev-lab.png) | ![Confirmed E-Ticket](docs/assets/app-eticket.png) |
+
+### .NET Aspire Dashboard & Observability
+| Aspire Overview & Resources | Distributed Traces (`API` + `Redis`) | Custom Span Detail (`Reservation.HoldSeats`) |
+| :---: | :---: | :---: |
+| ![Aspire Overview](docs/assets/aspire-overview.png) | ![Aspire Traces](docs/assets/aspire-traces-list.png) | ![Aspire Trace Detail](docs/assets/aspire-trace-detail.png) |
 
 ---
 

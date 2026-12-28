@@ -29,6 +29,8 @@ Sunset: Tue, 01 Jun 2027 00:00:00 GMT
 
 ### 1.2. Theory Reference
 > 📖 Read [API Versioning Theory](./theory/api-versioning.md) — Learn URL/header/query versioning strategies, deprecation signaling, and RFC 8594 Sunset headers.
+>
+> 🔗 External Reference: [API Versioning in ASP.NET Core — Milan Jovanović](https://milanjovanovic.tech/blog/api-versioning-in-aspnetcore)
 
 ---
 
