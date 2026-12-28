@@ -7,10 +7,10 @@ public sealed class GetTicketEndpoint : IEndpoint
 {
     public void Map(IEndpointRouteBuilder app)
     {
+        // Hỗ trợ cả v1 và v2 (khớp với ReservationLinkBuilder.ForInvoice)
         app.MapGroup(ReservationRoutes.Base)
             .WithTags(ReservationRoutes.Tag)
-            .MapGet(ReservationRoutes.Ticket, Handle)
-            .MapToApiVersion(ApiVersions.V2);
+            .MapGet(ReservationRoutes.Ticket, Handle);
     }
 
     private static async Task<IResult> Handle(

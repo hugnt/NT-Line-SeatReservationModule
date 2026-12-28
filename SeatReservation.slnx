@@ -4,5 +4,6 @@
   </Folder>
   <Project Path="SeatReservation.API/SeatReservation.API.csproj" />
   <Project Path="SeatReservation.AppHost/SeatReservation.AppHost.csproj" />
+  <Project Path="SeatReservation.IntegrationTests/SeatReservation.IntegrationTests.csproj" Id="639a07e8-a836-4475-90f2-74913981659f" />
   <Project Path="SeatReservation.ServiceDefaults/SeatReservation.ServiceDefaults.csproj" />
 </Solution>
