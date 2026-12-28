@@ -34,7 +34,12 @@ internal static class SeatReservationDbSeeder
         {
             ("A", SeatTier.Standard),
             ("B", SeatTier.Standard),
+            ("C", SeatTier.Standard),
+            ("D", SeatTier.Vip),
             ("E", SeatTier.Vip),
+            ("F", SeatTier.Vip),
+            ("G", SeatTier.Vip),
+            ("H", SeatTier.Vip),
             ("I", SeatTier.Sweetbox)
         };
 
