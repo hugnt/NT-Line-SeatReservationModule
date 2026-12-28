@@ -1,14 +1,14 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-var cache = builder.AddRedis("cache")
+var cache = builder.AddRedis("redis-cache")
     .WithLifetime(ContainerLifetime.Persistent)
     .WithRedisInsight();
 
-var api = builder.AddDotnetProject("apiservice", "../SeatReservation.API/SeatReservation.API.csproj")
+var api = builder.AddDotnetProject("dotnet-apiservice", "../SeatReservation.API/SeatReservation.API.csproj")
     .WithReference(cache)
     .WaitFor(cache);
 
-builder.AddViteApp("frontend", "../SeatReservation.UI")
+builder.AddViteApp("react-frontend", "../SeatReservation.UI")
     .WithNpm()
     .WithExternalHttpEndpoints()
     .WithReference(api)

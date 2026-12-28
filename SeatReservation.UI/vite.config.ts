@@ -2,16 +2,21 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 
-const aspireApiTarget =
-  process.env.services__apiservice__http__0 ||
-  process.env.APISERVICE_HTTP ||
-  process.env.services__apiservice__https__0 ||
-  process.env.APISERVICE_HTTPS ||
-  'http://localhost:5212';
+export default defineConfig(({mode}) => {
+  const env = loadEnv(mode, import.meta.dirname, '');
 
-export default defineConfig(() => {
+  const apiProxyTarget =
+    process.env.services__apiservice__http__0 ||
+    process.env.APISERVICE_HTTP ||
+    process.env.services__apiservice__https__0 ||
+    process.env.APISERVICE_HTTPS ||
+    env.VITE_API_TARGET ||
+    'http://localhost:5212';
+
+  const port = Number(process.env.PORT || env.PORT) || 5173;
+
   return {
     plugins: [
       react(),
@@ -47,7 +52,7 @@ export default defineConfig(() => {
       },
     },
     server: {
-      port: Number(process.env.PORT) || 5173,
+      port,
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
@@ -55,7 +60,7 @@ export default defineConfig(() => {
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
       proxy: {
         '/api': {
-          target: aspireApiTarget,
+          target: apiProxyTarget,
           changeOrigin: true,
           secure: false,
         },
